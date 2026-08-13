@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>I love you</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23960808' d='M16 29 C6 21 2 15 2 10 C2 5 6 2 10 2 C13 2 15 4 16 6 C17 4 19 2 22 2 C26 2 30 5 30 10 C30 15 26 21 16 29 Z'/%3E%3C/svg%3E">
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #040000;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+  }
+</style>
+</head>
+<body>
+<canvas id="heart"></canvas>
+
+<script>
+(function () {
+  const canvas = document.getElementById("heart");
+  const ctx = canvas.getContext("2d");
+
+  const TEXT = "I love you";
+  const COLORS = ["#780000", "#5a000c", "#960808", "#3c0006", "#af1210"];
+  const FONT_SIZES = [14, 16, 18, 20, 22];
+  const RING_LAYERS = [0.90, 0.93, 0.96, 0.99, 1.02, 1.05, 1.08, 1.11];
+  const SAMPLES_PER_LAYER = 260;
+  const BASE_SAMPLES = 720;
+
+  function heartPoint(t) {
+    const x = 16 * Math.pow(Math.sin(t), 3);
+    const y =
+      13 * Math.cos(t) -
+      5 * Math.cos(2 * t) -
+      2 * Math.cos(3 * t) -
+      Math.cos(4 * t);
+    return { x: x, y: y };
+  }
+
+  function rand(min, max) {
+    return Math.random() * (max - min) + min;
+  }
+
+  // Базовая кривая — нужна для габаритов и центра масс (центроида)
+  const baseCurve = [];
+  for (let i = 0; i < BASE_SAMPLES; i++) {
+    baseCurve.push(heartPoint((2 * Math.PI * i) / BASE_SAMPLES));
+  }
+
+  let yMin = Infinity,
+    yMax = -Infinity;
+  for (const p of baseCurve) {
+    if (p.y < yMin) yMin = p.y;
+    if (p.y > yMax) yMax = p.y;
+  }
+  const shapeHeight = yMax - yMin;
+
+  // Центр масс внутренней области сердца (формула Шеляса)
+  let area2 = 0,
+    cxm = 0,
+    cym = 0;
+  for (let i = 0; i < BASE_SAMPLES; i++) {
+    const p1 = baseCurve[i];
+    const p2 = baseCurve[(i + 1) % BASE_SAMPLES];
+    const cross = p1.x * p2.y - p2.x * p1.y;
+    area2 += cross;
+    cxm += (p1.x + p2.x) * cross;
+    cym += (p1.y + p2.y) * cross;
+  }
+  const area = area2 / 2;
+  const centroidX = cxm / (6 * area);
+  const centroidY = cym / (6 * area);
+
+  // Заранее считаем все "штампы" текста (форма, слой, дрожание, цвет, размер).
+  // Пересчитываются только их экранные координаты при ресайзе — не сами данные.
+  const stamps = [];
+  for (const m of RING_LAYERS) {
+    for (let i = 0; i < SAMPLES_PER_LAYER; i++) {
+      const t = (2 * Math.PI * i) / SAMPLES_PER_LAYER;
+      const p = heartPoint(t);
+      stamps.push({
+        x: p.x * m,
+        y: p.y * m,
+        jitterX: rand(-2, 2),
+        jitterY: rand(-2, 2),
+        color: COLORS[Math.floor(Math.random() * COLORS.length)],
+        fontSize: FONT_SIZES[Math.floor(Math.random() * FONT_SIZES.length)],
+      });
+    }
+  }
+
+  let dpr = Math.max(1, window.devicePixelRatio || 1);
+  let cx, cy, scaleFactor;
+
+  function resize() {
+    dpr = Math.max(1, window.devicePixelRatio || 1);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    cx = w / 2;
+    cy = h / 2;
+
+    // Целевая высота сердца — крупная, но с отступами под любой экран
+    const targetHeight = Math.min(w * 0.82, h * 0.78, 700);
+    scaleFactor = targetHeight / shapeHeight;
+
+    draw(w, h);
+  }
+
+  function draw(w, h) {
+    ctx.fillStyle = "#040000";
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    for (const s of stamps) {
+      const px = cx + s.x * scaleFactor + s.jitterX;
+      const py = cy - s.y * scaleFactor + s.jitterY;
+      ctx.font = `bold ${s.fontSize}px Arial, sans-serif`;
+      ctx.fillStyle = s.color;
+      ctx.fillText(TEXT, px, py);
+    }
+
+    const titleX = cx + centroidX * scaleFactor;
+    const titleY = cy - centroidY * scaleFactor + (10 * scaleFactor) / 23;
+    const titleSize = Math.max(28, Math.min(60, scaleFactor * 2));
+    ctx.font = `bold ${titleSize}px Arial, sans-serif`;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText("Love you.", titleX, titleY);
+  }
+
+  window.addEventListener("resize", resize);
+  resize();
+})();
+</script>
+</body>
+</html>
