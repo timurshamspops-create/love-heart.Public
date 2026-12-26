@@ -29,7 +29,7 @@
   const canvas = document.getElementById("heart");
   const ctx = canvas.getContext("2d");
 
-  const TEXT = "I love you, Masha";
+  const TEXT = "I love you";
   const COLORS = ["#780000", "#5a000c", "#960808", "#3c0006", "#af1210"];
   const FONT_SIZES = [14, 16, 18, 20, 22];
   const RING_LAYERS = [0.90, 0.93, 0.96, 0.99, 1.02, 1.05, 1.08, 1.11];
@@ -140,7 +140,7 @@
     const titleSize = Math.max(28, Math.min(60, scaleFactor * 2));
     ctx.font = `bold ${titleSize}px Arial, sans-serif`;
     ctx.fillStyle = "#ffffff";
-    ctx.fillText("Love you.", titleX, titleY);
+    ctx.fillText("Love you, Masha.", titleX, titleY);
   }
 
   window.addEventListener("resize", resize);
